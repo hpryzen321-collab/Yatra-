@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yathra</title>
+<meta name="claude:search" content="Yathra by Akhil Sathyan, a trip planner for India with three tabs: plan a trip by state and district around your train, flight or bus timings; edit the itinerary and download it as a PDF with your photos; and track group expenses with charts, balances and CSV or JSON downloads.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2561b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Yathra">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#faf6ef;--card:#fff;--ink:#2a2118;--muted:#7a6c5d;--line:#e8dfd2;--accent:#c2561b;--accent-ink:#fff;--soft:#fbeadd}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 56px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1613;--card:#252019;--ink:#f3ebe0;--muted:#a89a8a;--line:#3a3128;--accent:#e8814a;--accent-ink:#1a1613;--soft:#3a2a20}}
+:root[data-theme="dark"]{--bg:#1a1613;--card:#252019;--ink:#f3ebe0;--muted:#a89a8a;--line:#3a3128;--accent:#e8814a;--accent-ink:#1a1613;--soft:#3a2a20}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Georgia,"Times New Roman",serif;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:680px;margin:0 auto;padding:0 16px 48px}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;gap:6px;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{flex:1;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:600 14px system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+h1{font-size:26px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;font:14px system-ui,sans-serif}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h3{font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:18px 0 0}
+h3:first-child{margin-top:0}
+label{display:block;font:600 13px system-ui,sans-serif;margin:12px 0 4px;color:var(--muted)}
+select,input[type=date],input[type=time],input[type=number],input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+textarea{min-height:60px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 12px;border:1px solid var(--line);border-radius:999px;font:14px system-ui,sans-serif;background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.hint{font:12px system-ui,sans-serif;color:var(--muted);margin-top:6px}
+button.go{width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 16px system-ui,sans-serif;cursor:pointer}
+button.go:disabled{opacity:.6}
+.btn{padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:transparent;color:var(--accent);font:600 13px system-ui,sans-serif;cursor:pointer}
+.btn.fill{background:var(--accent);color:var(--accent-ink)}
+.btn.sm{padding:4px 8px;font-size:12px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.msg{font:14px system-ui,sans-serif;color:var(--muted);text-align:center;padding:12px}
+.err{color:#b3261e}
+.day h2,.sec h2{font-size:18px;margin:0 0 2px}
+.date{font:13px system-ui,sans-serif;color:var(--accent);font-weight:600}
+.theme{color:var(--muted);font-style:italic;margin:2px 0 10px}
+.item{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.time{flex:0 0 64px;font:600 13px system-ui,sans-serif;color:var(--accent)}
+.grow{flex:1;min-width:0}
+.item b{display:block}
+.item span.d{font:14px system-ui,sans-serif;color:var(--muted)}
+.item.move{background:var(--soft);border-radius:8px;padding:8px 10px;margin:4px 0;border-top:0}
+.tip{font:13px system-ui,sans-serif;margin-top:3px}
+.pic{display:block;max-width:100%;max-height:180px;border-radius:10px;margin-top:8px}
+.ed{display:flex;flex-direction:column;gap:6px}
+.ed input,.ed textarea{font-size:14px;padding:7px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.food{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;font:14px system-ui,sans-serif}
+.food b{font-family:Georgia,serif}
+.culture{margin-top:10px;font:14px system-ui,sans-serif;border-left:3px solid var(--accent);padding-left:10px}
+.note{font:13px system-ui,sans-serif;color:var(--muted);margin-top:14px}
+.banner{border:2px solid var(--accent);border-radius:14px;padding:12px 14px;margin-bottom:14px;font:14px system-ui,sans-serif;background:var(--card)}
+.banner b{font-family:Georgia,serif;font-size:16px;display:block;margin-bottom:2px}
+.tag{display:inline-block;font:600 11px system-ui,sans-serif;padding:2px 8px;border-radius:999px;background:var(--soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+.price{font:600 13px system-ui,sans-serif;margin-top:3px}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.links a{font:600 13px system-ui,sans-serif;color:var(--accent);border:1px solid var(--accent);border-radius:8px;padding:5px 10px;text-decoration:none}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.leg{font:13px system-ui,sans-serif;display:flex;justify-content:space-between;padding:3px 0}
+.hb{margin:8px 0;font:13px system-ui,sans-serif}
+.hb .t{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;margin-top:3px}
+.hb .f{height:100%;background:var(--accent)}
+.hb .n{display:flex;justify-content:space-between}
+.donut{display:block;margin:0 auto;max-width:220px;width:100%}
+.big{font:700 22px system-ui,sans-serif}
+.pos{color:#1d7a3a}.neg{color:#b3261e}
+.x{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer}
+.hidden{display:none}
+.brand{display:flex;align-items:center;gap:12px;padding:14px 0 6px}
+.brand svg{width:58px;height:58px;flex:none}
+.brand .nm{font:800 36px/1 Georgia,serif;letter-spacing:.02em}
+.brand .by{font:12px system-ui,sans-serif;color:var(--muted);margin-top:4px}
+.brand .sp{flex:1}
+.ib{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;font:600 13px system-ui,sans-serif;cursor:pointer}
+.brand .ibs{display:flex;flex-direction:column;gap:6px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font:14px system-ui,sans-serif;z-index:20;max-width:90%}
+</style>
+</head>
+<body>
+<main>
+<header class="brand">
+<svg viewBox="0 0 120 120" role="img" aria-label="Yathra logo: a rider on an adventure motorcycle"><circle cx="60" cy="60" r="58" fill="#c2561b"/><g fill="none" stroke="#1a1613" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="82" r="14" stroke-width="5"/><circle cx="90" cy="82" r="14" stroke-width="5"/><path d="M32 82 L56 78 M90 82 L80 52 M78 48 L70 46" stroke-width="4"/><path d="M80 66 Q91 60 100 68" stroke-width="3"/><path d="M28 64 L16 58" stroke-width="3"/><path d="M50 52 L62 36" stroke-width="9"/><path d="M62 38 L76 47" stroke-width="4"/><path d="M50 56 L60 72 L54 84" stroke-width="5"/></g><g fill="#1a1613"><path d="M44 82 L60 82 L66 68 L50 66 Z"/><path d="M52 60 Q63 52 77 56 L72 66 L54 68 Z"/><path d="M28 63 L52 62 L50 69 L27 70 Z"/><circle cx="85" cy="53" r="5"/><circle cx="70" cy="28" r="8"/></g><path d="M72 26 h8 v4 h-8z" fill="#fbeadd"/><g fill="#fbeadd"><circle cx="32" cy="82" r="3"/><circle cx="90" cy="82" r="3"/></g></svg>
+<div><div class="nm">Yathra</div><div class="by">by Akhil Sathyan</div></div>
+<div class="sp"></div>
+<div class="ibs"><button class="ib" id="thm" type="button">Theme</button><button class="ib" id="getapp" type="button">Get app</button></div>
+</header>
+<div class="card hidden" id="inst"><h3>Get Yathra as an app</h3>
+<button class="btn fill" id="dlapp" type="button" style="margin-top:8px">Download app file</button>
+<div class="hint">Saves Yathra as one file you can open on any phone or computer, even offline. Planning and revising with Claude only work when you open Yathra from Claude. Everything else (editing, PDF, expenses) works anywhere.</div>
+<div class="hint">To put it on your home screen: open this page in Chrome or Safari, open the menu or Share button, then choose Add to Home Screen.</div></div>
+<div class="tabs" id="tabs"></div>
+
+<section id="p-plan">
+<h1>Plan your trip</h1>
+<p class="sub">Pick a state and districts, add your booked transport timings, and we’ll plan around them.</p>
+<div class="card">
+<h3>Where</h3>
+<label for="st">State or Union Territory</label>
+<select id="st"></select>
+<label>Districts</label>
+<div class="chips" id="dists"><span class="hint">Choose a state first.</span></div>
+<div class="hint">Select one or more. Leave empty and we’ll choose the best ones for your days.</div>
+<label for="extra">Specific places you want (optional)</label>
+<input type="text" id="extra" placeholder="e.g. Munnar tea gardens, Fort Kochi">
+<h3>Arrival</h3>
+<div class="row"><div><label for="d1">Date</label><input type="date" id="d1"></div><div><label for="t1">Time you reach</label><input type="time" id="t1" value="10:00"></div></div>
+<div class="row"><div><label for="m1">Transport</label><select id="m1"><option>Train</option><option>Flight</option><option>Bus</option><option>Car</option></select></div><div><label for="s1">Station or airport</label><input type="text" id="s1" placeholder="e.g. Ernakulam Jn"></div></div>
+<h3>Departure</h3>
+<div class="row"><div><label for="d2">Date</label><input type="date" id="d2"></div><div><label for="t2">Train, flight or bus time</label><input type="time" id="t2" value="16:00"></div></div>
+<div class="row"><div><label for="m2">Transport</label><select id="m2"><option>Train</option><option>Flight</option><option>Bus</option><option>Car</option></select></div><div><label for="s2">Station or airport</label><input type="text" id="s2" placeholder="e.g. Thiruvananthapuram Central"></div></div>
+<div class="hint" id="buf"></div>
+<h3>Travellers and stay</h3>
+<div class="row3"><div><label for="ad">Adults</label><input type="number" id="ad" min="1" max="20" value="2"></div><div><label for="ch">Children</label><input type="number" id="ch" min="0" max="10" value="0"></div><div><label for="rm">Rooms</label><input type="number" id="rm" min="1" max="10" value="1"></div></div>
+<label for="hb">Hotel budget (per night)</label>
+<select id="hb"><option>Show a mix (budget, mid-range, luxury)</option><option>Budget (under ₹2,500)</option><option>Mid-range (₹2,500 to ₹7,000)</option><option>Luxury (₹7,000 and above)</option></select>
+<h3>Preferences</h3>
+<label>Interests</label><div class="chips" id="chips"></div>
+<label for="diet">Food preference</label>
+<select id="diet"><option>Vegetarian and non-vegetarian</option><option>Vegetarian only</option><option>Vegan</option><option>Halal</option></select>
+<label for="pace">Pace</label>
+<select id="pace"><option>Balanced</option><option>Relaxed</option><option>Packed</option></select>
+<button class="go" id="go">Plan my trip</button>
+<button class="btn" id="manual" type="button" style="width:100%;margin-top:8px;padding:12px">Or build the itinerary myself</button>
+</div>
+<div id="gen"></div>
+</section>
+
+<section id="p-it" class="hidden"></section>
+
+<section id="p-ex" class="hidden">
+<h1>Trip expenses</h1>
+<p class="sub">Add everyone, log what’s spent, and see where the money goes.</p>
+<div class="card"><h3>People</h3>
+<div class="row"><div><label for="pn">Name</label><input type="text" id="pn"></div><div><label for="pc">Phone or note (optional)</label><input type="text" id="pc"></div></div>
+<button class="btn fill" id="addp" style="margin-top:10px">Add person</button>
+<div id="plist"></div></div>
+<div class="card"><h3>Add expense</h3>
+<label for="ed">What for</label><input type="text" id="ed" placeholder="e.g. Houseboat lunch">
+<div class="row"><div><label for="ea">Amount (₹)</label><input type="number" id="ea" min="0" step="any" inputmode="decimal"></div><div><label for="eg">Type</label><select id="eg"></select></div></div>
+<div class="row"><div><label for="edt">Date</label><input type="date" id="edt"></div><div><label for="ep">Paid by</label><select id="ep"></select></div></div>
+<label>Split between</label><div class="chips" id="esplit"></div>
+<div class="hint">None selected means everyone shares equally.</div>
+<button class="btn fill" id="adde" style="margin-top:10px">Add expense</button></div>
+<div id="exout"></div>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+var SRC="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+var $=function(i){return document.getElementById(i);};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function btn(text,fn,cls){var b=el("button","btn "+(cls||""),text);b.type="button";b.onclick=fn;return b;}
+function link(text,href){var a=el("a",null,text);a.href=href;a.target="_blank";a.rel="noopener noreferrer";return a;}
+function q(s){return encodeURIComponent(s);}
+function toast(t){var d=el("div","toast",t);document.body.appendChild(d);setTimeout(function(){d.remove();},3200);}
+function okDate(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||"");}
+function inr(n){return "₹"+Math.round(n).toLocaleString("en-IN");}
+function mins(v){var p=(v||"0:0").split(":");return (+p[0])*60+(+p[1]);}
+function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60,ap=h>=12?"PM":"AM";h=h%12;if(h===0)h=12;return h+":"+(mm<10?"0":"")+mm+" "+ap;}
+
+/* ---------- state ---------- */
+var S={ctx:null,data:null,people:[],expenses:[],budget:0,edit:false,uid:1};
+function persist(){var o={ctx:S.ctx,data:S.data,people:S.people,expenses:S.expenses,budget:S.budget,uid:S.uid};
+try{localStorage.setItem("itin_v2",JSON.stringify(o));}catch(e){try{localStorage.setItem("itin_v2",JSON.stringify(o,function(k,v){return k==="img"?undefined:v;}));}catch(e2){}}}
+try{var raw=localStorage.getItem("itin_v2");if(raw){var o=JSON.parse(raw);S.ctx=o.ctx||null;S.data=o.data||null;S.people=o.people||[];S.expenses=o.expenses||[];S.budget=o.budget||0;S.uid=o.uid||1;}}catch(e){}
+
+/* ---------- tabs ---------- */
+var tabs=[["plan","1. Plan"],["it","2. Itinerary"],["ex","3. Expenses"]];
+function show(name){tabs.forEach(function(t){$("p-"+t[0]).classList.toggle("hidden",t[0]!==name);});
+Array.prototype.forEach.call($("tabs").children,function(b,i){b.setAttribute("aria-pressed",tabs[i][0]===name?"true":"false");});
+if(name==="it")renderIt();if(name==="ex")renderEx();window.scrollTo(0,0);}
+tabs.forEach(function(t){var b=el("button",null,t[1]);b.type="button";b.onclick=function(){show(t[0]);};$("tabs").appendChild(b);});
+
+/* ---------- planner form ---------- */
+var states=["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal"];
+var known={"Kerala":["Thiruvananthapuram","Kollam","Pathanamthitta","Alappuzha","Kottayam","Idukki","Ernakulam","Thrissur","Palakkad","Malappuram","Kozhikode","Wayanad","Kannur","Kasaragod"],"Goa":["North Goa","South Goa"]};
+var ints=["History","Culture and festivals","Local food","Nature","Markets and shopping","Spiritual","Photography"];
+var sel={"Culture and festivals":1,"Local food":1,"History":1},chosen={};
+var st=$("st"),dists=$("dists");
+var ph=el("option",null,"Select a state…");ph.value="";st.appendChild(ph);
+states.forEach(function(s){var o=el("option",null,s);o.value=s;st.appendChild(o);});
+function pressChip(b,key,store){b.onclick=function(){if(store[key]){delete store[key];}else{store[key]=1;}b.setAttribute("aria-pressed",store[key]?"true":"false");};}
+function showDistricts(list){dists.textContent="";list.forEach(function(n){var b=el("button","chip",n);b.type="button";b.setAttribute("aria-pressed","false");pressChip(b,n,chosen);dists.appendChild(b);});}
+st.onchange=async function(){chosen={};
+if(!st.value){dists.textContent="";dists.appendChild(el("span","hint","Choose a state first."));return;}
+if(known[st.value]){showDistricts(known[st.value]);return;}
+dists.textContent="";dists.appendChild(el("span","hint","Loading districts…"));var cur=st.value;
+try{var sm=await claude.use("sample");if(!sm)throw 0;
+var list=await sm.json("List every district of "+cur+", India, as of today. Return ONLY a JSON array of district names as strings, no other text.",{modelTier:"quick"});
+if(st.value!==cur)return;if(Array.isArray(list)&&list.length){showDistricts(list.map(String));return;}throw 0;}
+catch(e){if(st.value===cur){dists.textContent="";dists.appendChild(el("span","hint","Couldn’t load districts. Type the places you want in the box below."));}}};
+ints.forEach(function(n){var b=el("button","chip",n);b.type="button";b.setAttribute("aria-pressed",sel[n]?"true":"false");pressChip(b,n,sel);$("chips").appendChild(b);});
+var d1=$("d1"),d2=$("d2"),ad=$("ad"),ch=$("ch"),rm=$("rm"),m2=$("m2"),t2=$("t2"),rmTouched=false;
+rm.oninput=function(){rmTouched=true;};
+function autoRooms(){if(!rmTouched){rm.value=Math.max(1,Math.ceil(((+ad.value||1)+(+ch.value||0)*0.5)/2));}}
+ad.oninput=autoRooms;ch.oninput=autoRooms;
+d1.onchange=function(){if(!d2.value||d2.value<d1.value)d2.value=d1.value;d2.min=d1.value;};
+var BUF={"Train":60,"Flight":180,"Bus":45,"Car":0};
+function reachBy(){return mins(t2.value)-BUF[m2.value];}
+function place(m){return m==="Flight"?"airport":m==="Bus"?"bus stand":"station";}
+function updBuf(){$("buf").textContent=BUF[m2.value]?("Be at the "+place(m2.value)+" by "+fmt(reachBy())+" ("+BUF[m2.value]+" min before). We’ll plan your last stop well before that."):"Car: we’ll finish sightseeing in time for your drive.";}
+m2.onchange=updBuf;t2.onchange=updBuf;t2.oninput=updBuf;updBuf();
+function gstatus(t,err){var g=$("gen");g.textContent="";g.appendChild(el("div","msg"+(err?" err":""),t));}
+
+/* ---------- itinerary view ---------- */
+var photoTarget=null;
+var fileIn=document.createElement("input");fileIn.type="file";fileIn.accept="image/*";fileIn.className="hidden";document.body.appendChild(fileIn);
+fileIn.onchange=function(){var f=fileIn.files&&fileIn.files[0];fileIn.value="";if(!f||!photoTarget)return;var tg=photoTarget;
+var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+c.getContext("2d").drawImage(im,0,0,c.width,c.height);tg.img=c.toDataURL("image/jpeg",0.72);tg.imgR=c.height/c.width;URL.revokeObjectURL(u);persist();renderIt();};
+im.onerror=function(){toast("That file couldn’t be read as a photo.");};im.src=u;};
+function addPhoto(tg){photoTarget=tg;fileIn.click();}
+function mapQ(o,extra){return "https://www.google.com/maps/search/?api=1&query="+q((o.name||"")+" "+(extra||""));}
+function imgQ(o){return "https://www.google.com/search?tbm=isch&q="+q((o.name||"")+" "+(S.ctx?S.ctx.st:""));}
+function photoBits(o,parent){
+if(o.img){var im=el("img","pic");im.src=o.img;im.alt=o.name||"";parent.appendChild(im);}
+var a=el("div","acts");
+if(S.edit){a.appendChild(btn(o.img?"Change photo":"Add photo",function(){addPhoto(o);},"sm"));if(o.img)a.appendChild(btn("Remove photo",function(){delete o.img;delete o.imgR;persist();renderIt();},"sm"));}
+parent.appendChild(a);if(S.edit){var l=el("div","links");l.appendChild(link("Find a photo","https://www.google.com/search?tbm=isch&q="+q((o.name||"")+" "+(S.ctx?S.ctx.st:""))));a.parentNode.appendChild(l);}}
+function field(o,key,ph,area){var i=el(area?"textarea":"input");if(!area)i.type="text";i.value=o[key]||"";i.placeholder=ph;i.oninput=function(){o[key]=i.value;persist();};return i;}
+function move(arr,i,d){var j=i+d;if(j<0||j>=arr.length)return;var t=arr[i];arr[i]=arr[j];arr[j]=t;persist();renderIt();}
+
+function renderIt(){
+var host=$("p-it");host.textContent="";var data=S.data,ctx=S.ctx;
+host.appendChild(el("h1",null,"Your itinerary"));
+if(!data){host.appendChild(el("div","msg","No itinerary yet. Plan a trip in the first tab."));return;}
+host.appendChild(el("p","sub",ctx.st+" · "+ctx.d1+" to "+ctx.d2));
+var bar=el("div","bar");
+bar.appendChild(btn(S.edit?"Done editing":"Edit itinerary",function(){S.edit=!S.edit;renderIt();},S.edit?"fill":""));
+bar.appendChild(btn("Download PDF",makePdf,"fill"));host.appendChild(bar);
+var rc=el("div","card");rc.appendChild(el("h3",null,"Ask Claude to change it"));
+var ta=el("textarea");ta.placeholder="e.g. Swap day 2 afternoon for a beach visit, add a spice market, make day 1 lighter";rc.appendChild(ta);
+var rb=btn("Revise with Claude",function(){revise(ta.value,rb);},"fill");rb.style.marginTop="8px";rc.appendChild(rb);
+rc.appendChild(el("div","hint","You can also edit, reorder, delete or add stops by hand with Edit itinerary. Keep your departure time in mind."));host.appendChild(rc);
+
+var ap=data.arrivalPlan,dp=data.departurePlan;
+if(ap&&(ap.note||ap.firstActivityFrom)){var a=el("div","banner");a.appendChild(el("b",null,"Arrival: "+ctx.m1+" reaches "+fmt(ctx.arr)));a.appendChild(document.createTextNode((ap.note||"")+(ap.firstActivityFrom?" Sightseeing starts around "+ap.firstActivityFrom+".":"")));host.appendChild(a);}
+var db=el("div","banner");db.appendChild(el("b",null,"Departure: be at "+(ctx.s2||"the "+place(ctx.m2))+" by "+fmt(ctx.reach)));
+db.appendChild(document.createTextNode("Your "+ctx.m2.toLowerCase()+" leaves at "+fmt(ctx.dep)+"."+(dp&&dp.leaveBy?" Leave your last stop by "+dp.leaveBy+".":"")+(dp&&dp.note?" "+dp.note:"")));host.appendChild(db);
+
+(data.days||[]).forEach(function(day,di){
+var c=el("div","card day");c.appendChild(el("div","date",day.date||""));
+if(S.edit){c.appendChild(field(day,"title","Day title"));}else{c.appendChild(el("h2",null,day.title||""));if(day.theme)c.appendChild(el("div","theme",day.theme));}
+day.items=day.items||[];
+day.items.forEach(function(it,ii){
+var mv=it.kind==="travel",r=el("div","item"+(mv?" move":""));
+if(S.edit){var g=el("div","grow ed");var tr=el("div","row");tr.appendChild(field(it,"time","Time"));tr.appendChild(field(it,"name","Place or activity"));g.appendChild(tr);
+g.appendChild(field(it,"why","Details",true));g.appendChild(field(it,"tip","Tip"));
+var ac=el("div","acts");ac.appendChild(btn("↑",function(){move(day.items,ii,-1);},"sm"));ac.appendChild(btn("↓",function(){move(day.items,ii,1);},"sm"));
+ac.appendChild(btn("Delete",function(){day.items.splice(ii,1);persist();renderIt();},"sm"));g.appendChild(ac);photoBits(it,g);r.appendChild(g);}
+else{r.appendChild(el("div","time",it.time||""));var b=el("div","grow");b.appendChild(el("b",null,(mv?"Travel: ":(it.icon?it.icon+" ":""))+(it.name||"")));
+b.appendChild(el("span","d",it.why||""));if(it.tip)b.appendChild(el("div","tip","Tip: "+it.tip));
+if(it.img){photoBits(it,b);}else if(!mv){var l=el("div","links");l.appendChild(link("See photos","https://www.google.com/search?tbm=isch&q="+q((it.name||"")+" "+ctx.st)));b.appendChild(l);}
+r.appendChild(b);}
+c.appendChild(r);});
+if(S.edit){var ac2=el("div","acts");ac2.appendChild(btn("+ Add stop",function(){day.items.push({time:"",name:"",why:"",tip:""});persist();renderIt();},"sm"));
+ac2.appendChild(btn("Delete day",function(){data.days.splice(di,1);persist();renderIt();},"sm"));c.appendChild(ac2);}
+else{if(day.food&&day.food.length){var f=el("div","food");f.appendChild(el("b",null,"Try today: "));f.appendChild(document.createTextNode(day.food.map(function(x){return x.dish+(x.where?" ("+x.where+")":"");}).join(" · ")));c.appendChild(f);}
+if(day.culture)c.appendChild(el("div","culture",day.culture));}
+host.appendChild(c);});
+if(S.edit){host.appendChild(btn("+ Add day",function(){data.days.push({date:"",title:"New day",items:[]});persist();renderIt();},"fill"));}
+
+function listCard(title,arr,build){if(!arr||!arr.length)return;var fc=el("div","card sec");fc.appendChild(el("h2",null,title));
+arr.forEach(function(s,i){var r=el("div","item");var b=el("div","grow");build(s,b);
+if(S.edit){var ac=el("div","acts");ac.appendChild(btn("Remove",function(){arr.splice(i,1);persist();renderIt();},"sm"));b.appendChild(ac);}
+if(s.img){var im=el("img","pic");im.src=s.img;b.appendChild(im);}
+if(S.edit){var a=el("div","acts");a.appendChild(btn(s.img?"Change photo":"Add photo",function(){addPhoto(s);},"sm"));b.appendChild(a);}
+r.appendChild(b);fc.appendChild(r);});host.appendChild(fc);}
+listCard("Best food spots",data.foodSpots,function(s,b){var t=el("b",null,s.name||"");if(s.type)t.appendChild(el("span","tag",s.type));b.appendChild(t);
+b.appendChild(el("span","d",(s.famousFor||"")+(s.area?" · "+s.area:"")+(s.district?" · "+s.district:"")));if(s.priceRange)b.appendChild(el("div","price",s.priceRange+" per person"));
+var l=el("div","links");l.appendChild(link("Open in Maps",mapQ(s,(s.area||"")+" "+(s.district||"")+" "+ctx.st)));l.appendChild(link("Photos","https://www.google.com/search?tbm=isch&q="+q((s.name||"")+" "+(s.district||ctx.st))));b.appendChild(l);});
+listCard("Where to stay",data.hotels,function(h,b){var t=el("b",null,h.name||"");if(h.category)t.appendChild(el("span","tag",h.category));b.appendChild(t);
+b.appendChild(el("span","d",(h.why||"")+(h.area?" · "+h.area:"")+(h.district?" · "+h.district:"")));
+var ci=okDate(h.checkIn)?h.checkIn:ctx.d1,co=okDate(h.checkOut)?h.checkOut:ctx.d2;
+if(h.pricePerNight)b.appendChild(el("div","price",h.pricePerNight+" per room per night · "+ci+" to "+co));
+var full=(h.name||"")+" "+(h.district||ctx.st),l=el("div","links");
+l.appendChild(link("Booking.com","https://www.booking.com/searchresults.html?ss="+q(full)+"&checkin="+ci+"&checkout="+co+"&group_adults="+ctx.ad+"&group_children="+ctx.ch+"&no_rooms="+ctx.rm));
+l.appendChild(link("Google Hotels","https://www.google.com/travel/search?q="+q(full+" hotel")));l.appendChild(link("Photos","https://www.google.com/search?tbm=isch&q="+q(full)));b.appendChild(l);});
+if(data.notes)host.appendChild(el("div","note",data.notes));
+host.appendChild(el("div","note","Travel times, opening hours and prices change. Check live train, flight or bus timings before you go."));
+}
+
+/* ---------- Claude calls ---------- */
+function strip(d){return JSON.parse(JSON.stringify(d,function(k,v){return(k==="img"||k==="imgR")?undefined:v;}));}
+function keepPhotos(oldD,newD){var m={};function scan(o){if(o&&o.img&&o.name)m[o.name]=o;}
+(oldD.days||[]).forEach(function(d){(d.items||[]).forEach(scan);});(oldD.foodSpots||[]).forEach(scan);(oldD.hotels||[]).forEach(scan);
+function put(o){if(o&&o.name&&m[o.name]){o.img=m[o.name].img;o.imgR=m[o.name].imgR;}}
+(newD.days||[]).forEach(function(d){(d.items||[]).forEach(put);});(newD.foodSpots||[]).forEach(put);(newD.hotels||[]).forEach(put);}
+async function revise(text,b){text=(text||"").trim();if(!text){toast("Tell Claude what to change first.");return;}
+var sm=null;try{sm=await claude.use("sample");}catch(e){}if(!sm){toast("The AI planner isn’t available in this view.");return;}
+b.disabled=true;b.textContent="Revising…";var c=S.ctx;
+var p="You are an expert India travel planner. Here is the traveller’s current itinerary as JSON:\n"+JSON.stringify(strip(S.data))+"\n\nTrip facts: state "+c.st+"; arrival "+c.d1+" by "+c.m1+" at "+fmt(c.arr)+"; departure "+c.d2+" by "+c.m2+" at "+fmt(c.dep)+", and the traveller MUST be at the "+place(c.m2)+" by "+fmt(c.reach)+". Keep realistic road times and never clash with arrival or departure.\n\nApply this change request, keeping everything else as it is: "+text+"\n\nReturn ONLY the complete updated JSON in exactly the same schema, with no markdown.";
+try{var nd=await sm.json(p,{modelTier:"complex",cache:false});if(!nd||!nd.days)throw 0;keepPhotos(S.data,nd);S.data=nd;persist();toast("Itinerary updated.");renderIt();}
+catch(e){toast("Couldn’t apply that change. Please try again.");b.disabled=false;b.textContent="Revise with Claude";}}
+
+$("go").onclick=async function(){
+var go=$("go");if(!st.value||!d1.value||!d2.value){gstatus("Please choose a state and both dates.",true);return;}
+var n=Math.round((new Date(d2.value)-new Date(d1.value))/864e5)+1;if(n<1||n>14){gstatus("Please pick a trip of 1 to 14 days.",true);return;}
+var g=function(i){return $(i).value;},picked=Object.keys(chosen);
+var ctx={st:st.value,d1:d1.value,d2:d2.value,ad:Math.max(1,+ad.value||1),ch:Math.max(0,+ch.value||0),rm:Math.max(1,+rm.value||1),m1:g("m1"),m2:g("m2"),s2:g("s2").trim(),arr:mins(g("t1")),dep:mins(g("t2")),reach:reachBy(),districts:picked};
+if(n===1&&ctx.arr>=ctx.reach){gstatus("Your departure comes before your arrival. Please check the times.",true);return;}
+var sm=null;try{sm=await claude.use("sample");}catch(e){}
+if(!sm){gstatus("The AI planner isn’t available in this view. Open the page from claude.ai and try again.",true);return;}
+go.disabled=true;gstatus("Planning your "+n+"-day trip to "+st.value+"…");
+var pl=place(ctx.m2);
+var prompt="You are an expert India travel planner. Create a day-by-day itinerary plus food spots and hotel options.\n"+
+"State: "+ctx.st+"\nDistricts: "+(picked.length?picked.join(", "):"none chosen, so pick the best districts that fit the days without rushing")+"\nSpecific wishes: "+(g("extra")||"none")+"\n"+
+"ARRIVAL: "+ctx.d1+", "+ctx.m1+" reaches "+(g("s1")||"the local station or airport")+" at "+fmt(ctx.arr)+". Allow about 60 to 90 minutes to exit, transfer and check in before sightseeing begins.\n"+
+"DEPARTURE: "+ctx.d2+", "+ctx.m2+" leaves "+(ctx.s2||"the local "+pl)+" at "+fmt(ctx.dep)+". The traveller MUST be at the "+pl+" by "+fmt(ctx.reach)+" at the latest. Work backwards: the last sightseeing stop must end early enough for hotel checkout, realistic road travel with traffic and a safety margin of at least 30 minutes. Include a final travel item to the "+pl+" with its leave time.\n"+
+"Travellers: "+ctx.ad+" adults, "+ctx.ch+" children, "+ctx.rm+" room(s)\nHotel budget: "+g("hb")+"\nInterests: "+Object.keys(sel).join(", ")+"\nFood preference: "+g("diet")+"\nPace: "+g("pace")+"\n"+
+"Rules: Plan sightseeing, food and culture only. Use realistic road times between places and districts, and add an item with kind \"travel\" for any move longer than about 30 minutes. Never clash with arrival or departure. Account for season, festivals, weekly closures and best visiting times. Suit the group and children. Include authentic local dishes with real well-known places to eat them, and respectful etiquette. Use only real, specific places and hotels. 3 to 5 sightseeing items per full day, each with one fitting emoji as icon. Give 5 to 8 foodSpots and hotels matching the budget, one or two per place the traveller sleeps, each with checkIn and checkOut (YYYY-MM-DD). Prices in rupees as realistic estimates.\n"+
+"Return ONLY JSON, no markdown: {\"arrivalPlan\":{\"note\":\"one sentence\",\"firstActivityFrom\":\"12:00 PM\"},\"departurePlan\":{\"leaveBy\":\"1:30 PM\",\"note\":\"one sentence\"},\"days\":[{\"date\":\"Mon, 5 Jan\",\"title\":\"short title\",\"theme\":\"one line\",\"items\":[{\"time\":\"9:00 AM\",\"kind\":\"sight|travel\",\"icon\":\"🏰\",\"name\":\"place or route\",\"why\":\"1-2 sentences\",\"tip\":\"short tip\"}],\"food\":[{\"dish\":\"name\",\"where\":\"place\"}],\"culture\":\"one etiquette note\"}],\"foodSpots\":[{\"name\":\"eatery\",\"type\":\"Street food|Restaurant|Cafe|Sweets\",\"area\":\"locality\",\"district\":\"district\",\"famousFor\":\"dishes\",\"priceRange\":\"₹200 to ₹400\"}],\"hotels\":[{\"name\":\"hotel\",\"category\":\"Budget|Mid-range|Luxury\",\"area\":\"locality\",\"district\":\"district\",\"why\":\"1 sentence\",\"pricePerNight\":\"₹3,000 to ₹4,500\",\"checkIn\":\"YYYY-MM-DD\",\"checkOut\":\"YYYY-MM-DD\"}],\"notes\":\"season or festival note\"}";
+try{var data=await sm.json(prompt,{modelTier:"complex"});if(!data||!data.days)throw 0;S.ctx=ctx;S.data=data;S.edit=false;persist();$("gen").textContent="";show("it");}
+catch(e){gstatus("Sorry, the plan couldn’t be generated"+(e&&e.code==="rate_limited"?" right now. Please wait a moment.":". Please try again."),true);}
+go.disabled=false;};
+
+$("manual").onclick=function(){if(!st.value||!d1.value||!d2.value){gstatus("Please choose a state and both dates.",true);return;}
+var n=Math.round((new Date(d2.value)-new Date(d1.value))/864e5)+1;if(n<1||n>30){gstatus("Please pick a trip of 1 to 30 days.",true);return;}
+var g=function(i){return $(i).value;};
+S.ctx={st:st.value,d1:d1.value,d2:d2.value,ad:Math.max(1,+ad.value||1),ch:Math.max(0,+ch.value||0),rm:Math.max(1,+rm.value||1),m1:g("m1"),m2:g("m2"),s2:g("s2").trim(),arr:mins(g("t1")),dep:mins(g("t2")),reach:reachBy(),districts:Object.keys(chosen)};
+var days=[];for(var i=0;i<n;i++){var dt=new Date(d1.value+"T00:00:00");dt.setDate(dt.getDate()+i);days.push({date:dt.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}),title:"Day "+(i+1),items:[]});}
+S.data={days:days,foodSpots:[],hotels:[]};S.edit=true;persist();$("gen").textContent="";show("it");};
+
+/* ---------- PDF ---------- */
+function T(s){return String(s==null?"":s).replace(/₹/g,"Rs ").replace(/[’‘]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,"-").replace(/·/g,"|").replace(/[^\x20-\x7E\xA0-\xFF]/g,"").replace(/\s+/g," ").trim();}
+async function makePdf(){
+if(!window.jspdf){toast("The PDF tool didn’t load. Check your connection and reload.");return;}
+var doc=new window.jspdf.jsPDF({unit:"mm",format:"a4"}),W=210,M=14,MW=W-2*M,y=M,c=S.ctx,d=S.data;
+function need(h){if(y+h>284){doc.addPage();y=M;}}
+function para(txt,size,style,col,ind){txt=T(txt);if(!txt)return;doc.setFont("helvetica",style||"normal");doc.setFontSize(size);doc.setTextColor.apply(doc,col||[40,33,24]);
+var lines=doc.splitTextToSize(txt,MW-(ind||0)),lh=size*0.42+0.8;lines.forEach(function(l){need(lh);y+=lh;doc.text(l,M+(ind||0),y-1);});}
+function pic(o,ind){if(!o.img)return;var w=64,h=w*(o.imgR||0.7);if(h>50){h=50;w=h/(o.imgR||0.7);}need(h+3);try{doc.addImage(o.img,"JPEG",M+(ind||0),y+1,w,h);}catch(e){}y+=h+3;}
+para("Trip itinerary: "+c.st,20,"bold",[194,86,27]);
+para((c.districts&&c.districts.length?c.districts.join(", ")+". ":"")+c.d1+" to "+c.d2+". "+c.ad+" adult(s)"+(c.ch?", "+c.ch+" child(ren)":"")+", "+c.rm+" room(s).",10,"normal",[110,98,85]);y+=3;
+para("Arrival: "+c.m1+" reaches "+fmt(c.arr)+" on "+c.d1+".",11,"bold");
+para("Departure: be at "+(c.s2||"the "+place(c.m2))+" by "+fmt(c.reach)+" for your "+c.m2.toLowerCase()+" at "+fmt(c.dep)+" on "+c.d2+"."+(d.departurePlan&&d.departurePlan.leaveBy?" Leave your last stop by "+d.departurePlan.leaveBy+".":""),11,"bold");y+=3;
+(d.days||[]).forEach(function(day){need(18);y+=3;doc.setDrawColor(194,86,27);doc.line(M,y,W-M,y);y+=1;
+para(day.date,10,"bold",[194,86,27]);para(day.title,15,"bold");if(day.theme)para(day.theme,10,"italic",[110,98,85]);y+=1;
+(day.items||[]).forEach(function(it){para((it.time?it.time+"  ":"")+(it.kind==="travel"?"Travel: ":"")+(it.name||""),11,"bold",null,0);
+para(it.why,10,"normal",[70,60,50],4);if(it.tip)para("Tip: "+it.tip,9,"italic",[110,98,85],4);pic(it,4);y+=1.5;});
+if(day.food&&day.food.length)para("Try today: "+day.food.map(function(x){return x.dish+(x.where?" ("+x.where+")":"");}).join("; "),10,"bold",[160,70,20]);
+if(day.culture)para("Culture: "+day.culture,10,"italic",[70,60,50]);});
+if(d.foodSpots&&d.foodSpots.length){need(16);y+=4;para("Best food spots",15,"bold");d.foodSpots.forEach(function(s){para((s.name||"")+(s.type?" ("+s.type+")":""),11,"bold");para((s.famousFor||"")+(s.area?" | "+s.area:"")+(s.priceRange?" | "+s.priceRange+" per person":""),10,"normal",[70,60,50],4);pic(s,4);y+=1;});}
+if(d.hotels&&d.hotels.length){need(16);y+=4;para("Where to stay",15,"bold");d.hotels.forEach(function(h){para((h.name||"")+(h.category?" ("+h.category+")":""),11,"bold");para((h.area||"")+(h.district?" | "+h.district:"")+(h.pricePerNight?" | "+h.pricePerNight+" per room per night":"")+(okDate(h.checkIn)?" | "+h.checkIn+" to "+h.checkOut:""),10,"normal",[70,60,50],4);pic(h,4);y+=1;});}
+if(d.notes){y+=3;para(d.notes,10,"italic",[110,98,85]);}
+y+=3;para("Travel times, prices and opening hours are estimates. Please confirm before you go.",9,"italic",[130,120,110]);
+var n=doc.getNumberOfPages();for(var i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(150,140,130);doc.text("Page "+i+" of "+n,W-M,291,{align:"right"});doc.text("Yathra by Akhil Sathyan",M,291);}
+await saveFile("yathra-itinerary.pdf",doc.output("blob"));}
+
+/* ---------- expenses ---------- */
+var cats=["Hotel","Food","Local transport","Tickets and entry","Shopping","Activities","Fuel and tolls","Other"];
+var pal=["#c2561b","#2a7f9e","#6a9b3c","#b8892b","#8a5aa8","#d1496a","#3d8f7a","#7d7d7d"];
+cats.forEach(function(x){var o=el("option",null,x);o.value=x;$("eg").appendChild(o);});
+$("edt").value=new Date().toISOString().slice(0,10);
+var splitSel={};
+function pname(id){for(var i=0;i<S.people.length;i++)if(S.people[i].id===id)return S.people[i].name;return "Unknown";}
+function refreshPeople(){
+var pl=$("plist");pl.textContent="";
+S.people.forEach(function(p){var r=el("div","leg");var s=el("span",null,p.name+(p.contact?" ("+p.contact+")":""));r.appendChild(s);
+var x=el("button","x","×");x.type="button";x.setAttribute("aria-label","Remove "+p.name);x.onclick=function(){S.people=S.people.filter(function(z){return z.id!==p.id;});delete splitSel[p.id];persist();refreshPeople();renderEx();};r.appendChild(x);pl.appendChild(r);});
+var pp=$("ep"),cur=pp.value;pp.textContent="";if(!S.people.length){var o=el("option",null,"Add people first");o.value="";pp.appendChild(o);}
+S.people.forEach(function(p){var o=el("option",null,p.name);o.value=p.id;pp.appendChild(o);});if(cur)pp.value=cur;
+var sp=$("esplit");sp.textContent="";S.people.forEach(function(p){var b=el("button","chip",p.name);b.type="button";b.setAttribute("aria-pressed",splitSel[p.id]?"true":"false");pressChip(b,p.id,splitSel);sp.appendChild(b);});}
+$("addp").onclick=function(){var n=$("pn").value.trim();if(!n){toast("Enter a name.");return;}S.people.push({id:S.uid++,name:n,contact:$("pc").value.trim()});$("pn").value="";$("pc").value="";persist();refreshPeople();renderEx();};
+$("adde").onclick=function(){var amt=parseFloat($("ea").value),desc=$("ed").value.trim();
+if(!S.people.length){toast("Add at least one person first.");return;}if(!desc||!(amt>0)){toast("Enter what it was for and a positive amount.");return;}
+var ids=Object.keys(splitSel).map(Number).filter(function(i){return S.people.some(function(p){return p.id===i;});});
+S.expenses.push({id:S.uid++,desc:desc,amount:amt,cat:$("eg").value,date:$("edt").value,by:+$("ep").value,split:ids});
+$("ed").value="";$("ea").value="";persist();renderEx();};
+
+function calc(){var tot=0,byCat={},byDay={},paid={},share={};S.people.forEach(function(p){paid[p.id]=0;share[p.id]=0;});
+S.expenses.forEach(function(e){tot+=e.amount;byCat[e.cat]=(byCat[e.cat]||0)+e.amount;byDay[e.date]=(byDay[e.date]||0)+e.amount;
+var sp=(e.split&&e.split.length?e.split:S.people.map(function(p){return p.id;})).filter(function(i){return share[i]!==undefined;});
+if(paid[e.by]!==undefined)paid[e.by]+=e.amount;sp.forEach(function(i){share[i]+=e.amount/sp.length;});});
+return {tot:tot,byCat:byCat,byDay:byDay,paid:paid,share:share};}
+function csvCell(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csv(rows){return "\ufeff"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n");}
+function nativeSave(name,data){var C=window.Capacitor;if(!(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.Filesystem))return false;
+var b=data instanceof Blob?data:new Blob([data],{type:"text/plain"}),fr=new FileReader();
+fr.onload=function(){var b64=String(fr.result).split(",")[1];C.Plugins.Filesystem.writeFile({path:name,data:b64,directory:"CACHE"}).then(function(r){return C.Plugins.Share.share({title:name,url:r.uri});}).catch(function(){toast("Couldn\u2019t save the file here.");});};fr.readAsDataURL(b);return true;}
+function fallbackSave(name,data){if(nativeSave(name,data))return;try{var b=data instanceof Blob?data:new Blob([data],{type:/\.csv$/.test(name)?"text/csv":/\.json$/.test(name)?"application/json":"text/html"});var u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},4000);toast("Saved.");}catch(e){toast("Couldn’t save the file here.");}}
+async function saveFile(name,data){var dl=null;try{dl=await claude.use("downloads");}catch(e){}if(!dl){fallbackSave(name,data);return;}
+try{await dl.save({filename:name,data:data});toast("Saved.");}catch(e){if(!e||e.code!=="declined")toast("Couldn’t save the file here.");}}
+function svgEl(n,a){var e=document.createElementNS("http://www.w3.org/2000/svg",n);for(var k in a)e.setAttribute(k,a[k]);return e;}
+function hbars(host,rows,fmtFn){var mx=Math.max.apply(null,rows.map(function(r){return Math.abs(r[1]);}).concat([1]));
+rows.forEach(function(r){var w=el("div","hb"),n=el("div","n");n.appendChild(el("span",null,r[0]));n.appendChild(el("span",null,fmtFn(r[1])));w.appendChild(n);
+var t=el("div","t"),f=el("div","f");f.style.width=Math.max(2,Math.abs(r[1])/mx*100)+"%";t.appendChild(f);w.appendChild(t);host.appendChild(w);});}
+
+function renderEx(){
+refreshPeopleOnce();var host=$("exout");host.textContent="";var C=calc();
+var sc=el("div","card");sc.appendChild(el("h3",null,"Summary"));
+sc.appendChild(el("div","big",inr(C.tot)));sc.appendChild(el("div","hint","spent across "+S.expenses.length+" expense"+(S.expenses.length===1?"":"s")+(S.people.length?", about "+inr(C.tot/S.people.length)+" per person":"")));
+var bl=el("label",null,"Total budget (optional, ₹)");bl.setAttribute("for","bud");sc.appendChild(bl);var bi=el("input");bi.type="number";bi.id="bud";bi.min="0";bi.value=S.budget||"";bi.onchange=function(){S.budget=Math.max(0,+bi.value||0);persist();renderEx();};sc.appendChild(bi);
+if(S.budget>0){var left=S.budget-C.tot;sc.appendChild(el("div","hint",left>=0?inr(left)+" left of your budget":inr(-left)+" over budget"));var w=el("div","hb"),t=el("div","t"),f=el("div","f");f.style.width=Math.min(100,C.tot/S.budget*100)+"%";if(left<0)f.style.background="#b3261e";t.appendChild(f);w.appendChild(t);sc.appendChild(w);}
+host.appendChild(sc);
+if(!S.expenses.length){host.appendChild(el("div","msg","No expenses yet. Add the first one above."));return;}
+
+var cc=el("div","card");cc.appendChild(el("h3",null,"Spending by type"));
+var ents=cats.filter(function(k){return C.byCat[k];}).map(function(k){return [k,C.byCat[k],pal[cats.indexOf(k)]];});
+var R=70,CI=2*Math.PI*R,off=0,svg=svgEl("svg",{viewBox:"0 0 200 200","class":"donut",role:"img","aria-label":"Donut chart of spending by type"});
+svg.appendChild(svgEl("circle",{cx:100,cy:100,r:R,fill:"none",stroke:"#8883",["stroke-width"]:28}));
+ents.forEach(function(e){var len=e[1]/C.tot*CI;svg.appendChild(svgEl("circle",{cx:100,cy:100,r:R,fill:"none",stroke:e[2],"stroke-width":28,"stroke-dasharray":len+" "+(CI-len),"stroke-dashoffset":-off,transform:"rotate(-90 100 100)"}));off+=len;});
+var tx=svgEl("text",{x:100,y:106,"text-anchor":"middle","font-size":18,"font-weight":700,"font-family":"system-ui,sans-serif",fill:"currentColor"});tx.textContent=inr(C.tot);svg.appendChild(tx);
+cc.appendChild(svg);ents.forEach(function(e){var r=el("div","leg"),s=el("span");var sw=el("span","sw");sw.style.background=e[2];s.appendChild(sw);s.appendChild(document.createTextNode(e[0]+" ("+Math.round(e[1]/C.tot*100)+"%)"));r.appendChild(s);r.appendChild(el("span",null,inr(e[1])));cc.appendChild(r);});
+host.appendChild(cc);
+
+var dc=el("div","card");dc.appendChild(el("h3",null,"Spending by day"));hbars(dc,Object.keys(C.byDay).sort().map(function(k){return [k,C.byDay[k]];}),inr);host.appendChild(dc);
+
+if(S.people.length){var pc=el("div","card");pc.appendChild(el("h3",null,"Paid by each person"));hbars(pc,S.people.map(function(p){return [p.name,C.paid[p.id]];}),inr);
+pc.appendChild(el("h3",null,"Each person’s share"));hbars(pc,S.people.map(function(p){return [p.name,C.share[p.id]];}),inr);host.appendChild(pc);
+var bc=el("div","card");bc.appendChild(el("h3",null,"Who owes whom"));
+var bal=S.people.map(function(p){return {n:p.name,v:C.paid[p.id]-C.share[p.id]};});
+bal.forEach(function(b){var r=el("div","leg");r.appendChild(el("span",null,b.n));var s=el("span",Math.abs(b.v)<0.5?"":b.v>0?"pos":"neg",Math.abs(b.v)<0.5?"settled":(b.v>0?"gets back ":"owes ")+inr(Math.abs(b.v)));r.appendChild(s);bc.appendChild(r);});
+var cr=bal.filter(function(b){return b.v>0.5;}).map(function(b){return {n:b.n,v:b.v};}),de=bal.filter(function(b){return b.v<-0.5;}).map(function(b){return {n:b.n,v:-b.v};}),tr=[];
+cr.sort(function(a,b){return b.v-a.v;});de.sort(function(a,b){return b.v-a.v;});
+while(cr.length&&de.length){var a=Math.min(cr[0].v,de[0].v);tr.push(de[0].n+" pays "+cr[0].n+" "+inr(a));cr[0].v-=a;de[0].v-=a;if(cr[0].v<0.5)cr.shift();if(de[0].v<0.5)de.shift();}
+if(tr.length){bc.appendChild(el("h3",null,"Simple settle-up"));tr.forEach(function(s){bc.appendChild(el("div","leg",s));});}host.appendChild(bc);}
+
+var lc=el("div","card");lc.appendChild(el("h3",null,"All expenses"));
+S.expenses.slice().sort(function(a,b){return a.date<b.date?1:-1;}).forEach(function(e){var r=el("div","item"),b=el("div","grow");b.appendChild(el("b",null,e.desc+" · "+inr(e.amount)));
+b.appendChild(el("span","d",e.date+" · "+e.cat+" · paid by "+pname(e.by)+" · "+(e.split&&e.split.length?"split "+e.split.map(pname).join(", "):"split equally")));r.appendChild(b);
+var x=el("button","x","×");x.type="button";x.setAttribute("aria-label","Delete expense");x.onclick=function(){S.expenses=S.expenses.filter(function(z){return z.id!==e.id;});persist();renderEx();};r.appendChild(x);lc.appendChild(r);});host.appendChild(lc);
+
+var dc2=el("div","card");dc2.appendChild(el("h3",null,"Download your data"));var bar=el("div","bar");
+bar.appendChild(btn("Expenses (CSV)",function(){saveFile("trip-expenses.csv",csv([["Date","Description","Type","Amount (INR)","Paid by","Split between"]].concat(S.expenses.map(function(e){return [e.date,e.desc,e.cat,e.amount,pname(e.by),(e.split&&e.split.length?e.split:S.people.map(function(p){return p.id;})).map(pname).join("; ")];}))));},"fill"));
+bar.appendChild(btn("Summary (CSV)",function(){var rows=[["Section","Name","Amount (INR)"]];Object.keys(C.byCat).forEach(function(k){rows.push(["By type",k,C.byCat[k]]);});Object.keys(C.byDay).sort().forEach(function(k){rows.push(["By day",k,C.byDay[k]]);});
+S.people.forEach(function(p){rows.push(["Paid",p.name,C.paid[p.id].toFixed(2)]);rows.push(["Share",p.name,C.share[p.id].toFixed(2)]);rows.push(["Balance",p.name,(C.paid[p.id]-C.share[p.id]).toFixed(2)]);});rows.push(["Total","All",C.tot]);saveFile("trip-expense-summary.csv",csv(rows));},"fill"));
+bar.appendChild(btn("All data (JSON)",function(){saveFile("trip-expenses.json",JSON.stringify({people:S.people,expenses:S.expenses,budget:S.budget,totals:C},null,2));},""));
+dc2.appendChild(bar);host.appendChild(dc2);}
+var peopleDrawn=false;function refreshPeopleOnce(){refreshPeople();}
+
+/* ---------- theme and app ---------- */
+var theme="auto";try{theme=localStorage.getItem("yathra_theme")||"auto";}catch(e){}
+function applyTheme(){var r=document.documentElement;if(theme==="auto")r.removeAttribute("data-theme");else r.setAttribute("data-theme",theme);$("thm").textContent=theme==="dark"?"Dark mode":theme==="light"?"Light mode":"Auto theme";}
+$("thm").onclick=function(){theme=theme==="auto"?"light":theme==="light"?"dark":"auto";try{localStorage.setItem("yathra_theme",theme);}catch(e){}applyTheme();};
+$("getapp").onclick=function(){$("inst").classList.toggle("hidden");};
+$("dlapp").onclick=function(){saveFile("yathra.html",SRC);};
+applyTheme();
+
+/* ---------- boot ---------- */
+if(S.ctx){d1.value=S.ctx.d1;d2.value=S.ctx.d2;}
+refreshPeople();
+show(S.data?"it":"plan");
+})();
+</script>
+</body>
+</html>
